@@ -42,7 +42,7 @@ struct MusicSearchView: View {
                                 store.stop()
                                 ApplicationMusicPlayer.shared.queue = [selected]
                                 try await ApplicationMusicPlayer.shared.play()
-                                status = "Playing"
+                                status = L10n.t("Playing")
                             } catch { status = error.localizedDescription }
                         }
                     }
@@ -56,7 +56,7 @@ struct MusicSearchView: View {
     private func search() async {
         guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         guard await MusicAuthorization.request() == .authorized else {
-            status = "Music access denied."
+            status = L10n.t("Music access denied.")
             return
         }
         do {
@@ -64,7 +64,7 @@ struct MusicSearchView: View {
             request.limit = 25
             songs = Array(try await request.response().songs)
             selected = nil
-            status = songs.isEmpty ? "No songs found." : ""
+            status = songs.isEmpty ? L10n.t("No songs found.") : ""
         } catch { status = error.localizedDescription }
     }
 }

@@ -4,6 +4,7 @@ import PhotosUI
 
 struct AlarmList: View {
     @EnvironmentObject var store: AlarmStore
+    @EnvironmentObject var updates: UpdateService
     @State private var editing: AlarmEntry?
     @State private var importing = false
     @State private var music = false
@@ -12,6 +13,13 @@ struct AlarmList: View {
     var body: some View {
         NavigationStack {
             List {
+                if let available = updates.available {
+                    Section(L10n.t("Updates")) {
+                        Button(L10n.t("Update available") + " " + available.version) {
+                            settings = true
+                        }
+                    }
+                }
                 Section {
                     Text(L10n.t("System alarms use short sounds. Full songs require opening the app."))
                         .font(.footnote).foregroundStyle(.secondary)

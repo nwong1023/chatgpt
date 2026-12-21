@@ -29,6 +29,7 @@ enum L10n {
         "Play selected song": "播放所选歌曲", "Pause": "暂停", "Done": "完成",
         "Apple Music playback requires authorization and may require a subscription. Start playback here after opening the app.": "Apple Music 播放需要授权，可能需要订阅。请打开应用后在此播放。",
         "Music access denied.": "未获音乐访问权限。", "No songs found.": "没有找到歌曲。",
+        "Playing": "正在播放",
         "Alarm permission is required. Enable it in Settings.": "需要闹钟权限，请在设置中开启。",
         "Invalid alarm time or weekdays.": "闹钟时间或星期无效。",
         "The selected sound is missing. Choose another sound.": "所选铃声不存在，请重新选择。",
