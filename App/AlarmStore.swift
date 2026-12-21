@@ -126,6 +126,7 @@ final class AlarmStore: ObservableObject {
         let schedule: Alarm.Schedule = .relative(.init(time: time,
             repeats: days.isEmpty ? .never : .weekly(days)))
         let alert = AlarmPresentation.Alert(title: LocalizedStringResource(stringLiteral: entry.title),
+            stopButton: AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.circle"),
             secondaryButton: entry.snooze ? AlarmButton(text: "Snooze", textColor: .blue, systemImageName: "zzz") : nil,
             secondaryButtonBehavior: entry.snooze ? .countdown : nil)
         let presentation = AlarmPresentation(alert: alert,
