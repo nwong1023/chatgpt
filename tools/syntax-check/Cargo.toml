@@ -1,0 +1,10 @@
+[package]
+name = "swift_syntax_check"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tree-sitter = "0.25"
+tree-sitter-swift = "0.7.4"
+openstep-plist = "1.1"
+
