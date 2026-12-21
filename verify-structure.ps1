@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $project = Get-Content -LiteralPath (Join-Path $root 'MusicAlarm.xcodeproj/project.pbxproj') -Raw
 $paths = [regex]::Matches($project, 'path = "([^"]+\.swift)";')
-if ($paths.Count -ne 9) { throw "Unexpected Swift reference count: $($paths.Count)" }
+if ($paths.Count -ne 10) { throw "Unexpected Swift reference count: $($paths.Count)" }
 foreach ($match in $paths) {
     $path = Join-Path $root $match.Groups[1].Value
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing $path" }
@@ -25,4 +25,5 @@ foreach ($relative in @('iphoneos/arm64','iphonesimulator/arm64','iphonesimulato
     } finally { $stream.Dispose() }
 }
 Write-Output 'Source references, plist XML and scheme target references verified.'
+
 

@@ -13,10 +13,10 @@ struct MusicSearchView: View {
     var body: some View {
         NavigationStack {
             List {
-                Text("Apple Music playback requires authorization and may require a subscription. Start playback here after opening the app.")
+                Text(L10n.t("Apple Music playback requires authorization and may require a subscription. Start playback here after opening the app."))
                     .font(.footnote)
-                TextField("Song or artist", text: $query)
-                Button("Search catalog") { Task { await search() } }
+                TextField(L10n.t("Song or artist"), text: $query)
+                Button(L10n.t("Search catalog")) { Task { await search() } }
                 if !status.isEmpty { Text(status).font(.footnote) }
                 ForEach(songs) { song in
                     Button { selected = song } label: {
@@ -31,12 +31,12 @@ struct MusicSearchView: View {
                 }
                 if let selected {
                     if let onSelect {
-                        Button("Use selected song") {
+                        Button(L10n.t("Use selected song")) {
                             onSelect(selected)
                             dismiss()
                         }
                     }
-                    Button("Play selected song") {
+                    Button(L10n.t("Play selected song")) {
                         Task {
                             do {
                                 store.stop()
@@ -46,11 +46,11 @@ struct MusicSearchView: View {
                             } catch { status = error.localizedDescription }
                         }
                     }
-                    Button("Pause") { store.stop() }
+                    Button(L10n.t("Pause")) { store.stop() }
                 }
             }
-            .navigationTitle("Apple Music")
-            .toolbar { Button("Done") { dismiss() } }
+            .navigationTitle(L10n.t("Apple Music"))
+            .toolbar { Button(L10n.t("Done")) { dismiss() } }
         }
     }
     private func search() async {

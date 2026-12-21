@@ -7,7 +7,8 @@ import UniformTypeIdentifiers
 
 struct AlarmEntry: Codable, Identifiable {
     var id = UUID()
-    var title = "Music Alarm"
+    var title = L10n.t("Music Alarm")
+    var purpose: String? = nil
     var hour = 7
     var minute = 0
     var weekdays: [Int] = []
@@ -24,6 +25,7 @@ final class AlarmStore: ObservableObject {
     @Published var message: String?
     @Published var sounds: [String] = []
     @Published var tracks: [String] = []
+    @Published var importingMedia = false
     @Published private(set) var busyIDs: Set<UUID> = []
     private let manager = AlarmManager.shared
     private let defaults = UserDefaults.standard
@@ -76,12 +78,12 @@ final class AlarmStore: ObservableObject {
         defer { busyIDs.remove(entry.id) }
         guard AlarmRules.validTime(hour: entry.hour, minute: entry.minute),
               AlarmRules.normalizedDays(entry.weekdays) == entry.weekdays.sorted() else {
-            message = "Invalid alarm time or weekdays."
+            message = L10n.t("Invalid alarm time or weekdays.")
             return
         }
         if let sound = entry.sound,
            !FileManager.default.fileExists(atPath: soundDirectory.appending(path: sound).path) {
-            message = "The selected sound is missing. Choose another sound."
+            message = L10n.t("The selected sound is missing. Choose another sound.")
             return
         }
         do {
@@ -89,7 +91,7 @@ final class AlarmStore: ObservableObject {
                 var state = manager.authorizationState
                 if state == .notDetermined { state = try await manager.requestAuthorization() }
                 guard state == .authorized else {
-                    message = "Alarm permission is required. Enable it in Settings."
+                    message = L10n.t("Alarm permission is required. Enable it in Settings.")
                     return
                 }
             }
@@ -126,12 +128,12 @@ final class AlarmStore: ObservableObject {
         let schedule: Alarm.Schedule = .relative(.init(time: time,
             repeats: days.isEmpty ? .never : .weekly(days)))
         let alert = AlarmPresentation.Alert(title: LocalizedStringResource(stringLiteral: entry.title),
-            stopButton: AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.circle"),
-            secondaryButton: entry.snooze ? AlarmButton(text: "Snooze", textColor: .blue, systemImageName: "zzz") : nil,
+            stopButton: AlarmButton(text: LocalizedStringResource(stringLiteral: L10n.t("Stop")), textColor: .white, systemImageName: "stop.circle"),
+            secondaryButton: entry.snooze ? AlarmButton(text: LocalizedStringResource(stringLiteral: L10n.t("Snooze")), textColor: .blue, systemImageName: "zzz") : nil,
             secondaryButtonBehavior: entry.snooze ? .countdown : nil)
         let presentation = AlarmPresentation(alert: alert,
-            countdown: entry.snooze ? .init(title: "Snoozing") : nil,
-            paused: entry.snooze ? .init(title: "Paused", resumeButton: AlarmButton(text: "Resume", textColor: .blue, systemImageName: "play.circle")) : nil)
+            countdown: entry.snooze ? .init(title: LocalizedStringResource(stringLiteral: L10n.t("Snoozing"))) : nil,
+            paused: entry.snooze ? .init(title: LocalizedStringResource(stringLiteral: L10n.t("Paused")), resumeButton: AlarmButton(text: LocalizedStringResource(stringLiteral: L10n.t("Resume")), textColor: .blue, systemImageName: "play.circle")) : nil)
         let attributes = AlarmAttributes(presentation: presentation,
             metadata: MusicMetadata(name: entry.title), tintColor: .indigo)
         let sound: AlertConfiguration.AlertSound = entry.sound.map { .named($0) } ?? .default
@@ -149,6 +151,34 @@ final class AlarmStore: ObservableObject {
             entries.removeAll { $0.id == entry.id }
             persist()
         } catch { message = error.localizedDescription }
+    }
+    func importMedia(_ url: URL) async {
+        guard !importingMedia else { return }
+        importingMedia = true
+        defer { importingMedia = false }
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        if UTType(filenameExtension: url.pathExtension)?.conforms(to: .movie) == true {
+            let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: directory) }
+            do {
+                let asset = AVURLAsset(url: url)
+                guard !(try await asset.loadTracks(withMediaType: .audio)).isEmpty else {
+                    message = L10n.t("Video has no audio track.")
+                    return
+                }
+                guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) else {
+                    message = L10n.t("Cannot export audio from this video.")
+                    return
+                }
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                let audio = directory.appending(path: url.deletingPathExtension().lastPathComponent + ".m4a")
+                try await session.export(to: audio, as: .m4a)
+                await importSound(audio)
+            } catch { message = error.localizedDescription }
+        } else {
+            await importSound(url)
+        }
     }
     func importSound(_ url: URL) async {
         let access = url.startAccessingSecurityScopedResource()
@@ -181,7 +211,7 @@ final class AlarmStore: ObservableObject {
             refreshSounds()
         } catch {
             refreshSounds()
-            message = "Import failed: " + error.localizedDescription
+            message = L10n.t("Import failed: ") + error.localizedDescription
         }
     }
     func play(_ name: String) {
@@ -201,14 +231,14 @@ final class AlarmStore: ObservableObject {
     func playAssociatedSong(_ entry: AlarmEntry) async {
         if let id = entry.musicID {
             guard await MusicAuthorization.request() == .authorized else {
-                message = "Music access denied."
+                message = L10n.t("Music access denied.")
                 return
             }
             do {
                 let request = MusicCatalogResourceRequest<Song>(
                     matching: \.id, equalTo: MusicItemID(id))
                 guard let song = try await request.response().items.first else {
-                    message = "This song is unavailable in your region."
+                    message = L10n.t("This song is unavailable in your region.")
                     return
                 }
                 stop()
@@ -218,9 +248,9 @@ final class AlarmStore: ObservableObject {
         } else if let sound = entry.sound {
             let map = defaults.dictionary(forKey: "soundTracks") as? [String: String] ?? [:]
             if let track = map[sound] { playTrack(track) }
-            else { message = "The original track is unavailable." }
+            else { message = L10n.t("The original track is unavailable.") }
         } else {
-            message = "Select a local sound or Apple Music song first."
+            message = L10n.t("Select a local sound or Apple Music song first.")
         }
     }
     func playTrack(_ name: String) {

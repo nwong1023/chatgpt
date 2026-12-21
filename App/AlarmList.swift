@@ -1,19 +1,22 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import PhotosUI
 
 struct AlarmList: View {
     @EnvironmentObject var store: AlarmStore
     @State private var editing: AlarmEntry?
     @State private var importing = false
     @State private var music = false
+    @State private var settings = false
+    @State private var video: PhotosPickerItem?
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    Text("System alarms use short sounds. Full songs require opening the app.")
+                    Text(L10n.t("System alarms use short sounds. Full songs require opening the app."))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                Section("Alarms") {
+                Section(L10n.t("Alarms")) {
                     ForEach(store.entries) { entry in
                         HStack {
                             Button { editing = entry } label: {
@@ -21,6 +24,9 @@ struct AlarmList: View {
                                     Text(String(format: "%02d:%02d", entry.hour, entry.minute))
                                         .font(.largeTitle.monospacedDigit())
                                     Text(entry.title).foregroundStyle(.secondary)
+                                    if let purpose = entry.purpose, !purpose.isEmpty {
+                                        Text(purpose).font(.footnote).foregroundStyle(.secondary)
+                                    }
                                 }
                             }.buttonStyle(.plain)
                             Spacer()
@@ -29,9 +35,9 @@ struct AlarmList: View {
                                     Task { await store.playAssociatedSong(entry) }
                                 } label: {
                                     Image(systemName: "play.circle")
-                                }.buttonStyle(.borderless).accessibilityLabel("Play full song")
+                                }.buttonStyle(.borderless).accessibilityLabel(L10n.t("Play full song"))
                             }
-                            Toggle("Enabled", isOn: Binding(
+                            Toggle(L10n.t("Enabled"), isOn: Binding(
                                 get: { entry.enabled },
                                 set: { value in
                                     var changed = entry
@@ -41,46 +47,69 @@ struct AlarmList: View {
                             )).labelsHidden().disabled(store.busyIDs.contains(entry.id))
                         }
                         .contextMenu {
-                            Button("Play full song") { Task { await store.playAssociatedSong(entry) } }
-                            Button("Edit") { editing = entry }
+                            Button(L10n.t("Play full song")) { Task { await store.playAssociatedSong(entry) } }
+                            Button(L10n.t("Edit")) { editing = entry }
                         }
                     }.onDelete { offsets in
                         let selected = offsets.map { store.entries[$0] }
                         selected.forEach { store.remove($0) }
                     }
                 }
-                Section("Local sounds") {
-                    Button("Import audio") { importing = true }
-                    ForEach(store.sounds, id: \.self) { sound in
-                        Button("Preview " + store.soundLabel(sound)) { store.play(sound) }
+                Section(L10n.t("Local sounds")) {
+                    Button(L10n.t("Import audio")) { importing = true }
+                    PhotosPicker(selection: $video, matching: .videos) {
+                        Text(L10n.t("Import video from Photos"))
                     }
-                    if !store.sounds.isEmpty { Button("Stop preview") { store.stop() } }
+                    if store.importingMedia { ProgressView(L10n.t("Importing media")) }
+                    ForEach(store.sounds, id: \.self) { sound in
+                        Button(L10n.t("Preview") + " " + store.soundLabel(sound)) { store.play(sound) }
+                    }
+                    if !store.sounds.isEmpty { Button(L10n.t("Stop preview")) { store.stop() } }
                 }
-                Section("Full local songs") {
+                Section(L10n.t("Full local songs")) {
                     ForEach(store.tracks, id: \.self) { track in
                         Button(String(track.dropFirst(37))) { store.playTrack(track) }
                     }
-                    if !store.tracks.isEmpty { Button("Stop playback") { store.stop() } }
+                    if !store.tracks.isEmpty { Button(L10n.t("Stop playback")) { store.stop() } }
                 }
                 Section {
-                    Button("Apple Music search") { music = true }
-                    Button("Stop all playback") { store.stop() }
+                    Button(L10n.t("Apple Music search")) { music = true }
+                    Button(L10n.t("Stop all playback")) { store.stop() }
                 }
             }
-            .navigationTitle("Music Alarm")
-            .toolbar { Button("Add", systemImage: "plus") { editing = AlarmEntry() } }
+            .navigationTitle(L10n.t("Music Alarm"))
+            .toolbar {
+                Button(L10n.t("Settings"), systemImage: "gearshape") { settings = true }
+                Button(L10n.t("Add"), systemImage: "plus") { editing = AlarmEntry() }
+            }
             .sheet(item: $editing) { entry in AlarmEditor(entry: entry) }
             .sheet(isPresented: $music) { MusicSearchView() }
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.audio]) { result in
+            .sheet(isPresented: $settings) { SettingsView() }
+            .onChange(of: video) { _, item in
+                guard let item else { return }
+                Task {
+                    do {
+                        guard let imported = try await item.loadTransferable(type: ImportedVideo.self) else {
+                            store.message = L10n.t("Cannot export audio from this video.")
+                            video = nil
+                            return
+                        }
+                        defer { imported.cleanUp() }
+                        await store.importMedia(imported.url)
+                    } catch { store.message = error.localizedDescription }
+                    video = nil
+                }
+            }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.audio, .movie]) { result in
                 switch result {
-                case .success(let url): Task { await store.importSound(url) }
+                case .success(let url): Task { await store.importMedia(url) }
                 case .failure(let error): store.message = error.localizedDescription
                 }
             }
-            .alert("Music Alarm", isPresented: Binding(
+            .alert(L10n.t("Music Alarm"), isPresented: Binding(
                 get: { store.message != nil },
                 set: { if !$0 { store.message = nil } }
-            )) { Button("OK") { store.message = nil } } message: { Text(store.message ?? "") }
+            )) { Button(L10n.t("OK")) { store.message = nil } } message: { Text(store.message ?? "") }
         }
     }
 }
@@ -97,9 +126,11 @@ struct AlarmEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                DatePicker("Time", selection: $date, displayedComponents: .hourAndMinute)
-                TextField("Label", text: $entry.title)
-                Section("Repeat weekly") {
+                DatePicker(L10n.t("Time"), selection: $date, displayedComponents: .hourAndMinute)
+                TextField(L10n.t("Label"), text: $entry.title)
+                TextField(L10n.t("Purpose / notes"), text: Binding(
+                    get: { entry.purpose ?? "" }, set: { entry.purpose = $0 }), axis: .vertical)
+                Section(L10n.t("Repeat weekly")) {
                     ForEach(1...7, id: \.self) { day in
                         Button {
                             if entry.weekdays.contains(day) { entry.weekdays.removeAll { $0 == day } }
@@ -112,31 +143,31 @@ struct AlarmEditor: View {
                             }
                         }
                     }
-                    Text("No days selected schedules the next occurrence.")
+                    Text(L10n.t("No days selected schedules the next occurrence."))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                Picker("Sound", selection: $entry.sound) {
-                    Text("System default").tag(nil as String?)
+                Picker(L10n.t("Sound"), selection: $entry.sound) {
+                    Text(L10n.t("System default")).tag(nil as String?)
                     ForEach(store.sounds, id: \.self) { sound in
                         Text(store.soundLabel(sound)).tag(Optional(sound))
                     }
                 }
-                Section("Full-song playback") {
+                Section(L10n.t("Full-song playback")) {
                     Button(entry.musicTitle ?? "Choose Apple Music song") { choosingMusic = true }
                     if entry.musicID != nil {
-                        Button("Remove Apple Music selection") {
+                        Button(L10n.t("Remove Apple Music selection")) {
                             entry.musicID = nil
                             entry.musicTitle = nil
                         }
                     }
-                    Text("Open the app and tap play beside the alarm to play the full song.")
+                    Text(L10n.t("Open the app and tap play beside the alarm to play the full song."))
                         .font(.footnote).foregroundStyle(.secondary)
-                    Text("The system alert uses the Sound setting above.")
+                    Text(L10n.t("The system alert uses the Sound setting above."))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                Toggle("Snooze for 9 minutes", isOn: $entry.snooze)
+                Toggle(L10n.t("Snooze for 9 minutes"), isOn: $entry.snooze)
             }
-            .navigationTitle("Edit alarm")
+            .navigationTitle(L10n.t("Edit alarm"))
             .sheet(isPresented: $choosingMusic) {
                 MusicSearchView { song in
                     entry.musicID = song.id.rawValue
@@ -144,9 +175,9 @@ struct AlarmEditor: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L10n.t("Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
+                    Button(L10n.t("Save")) {
                         let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
                         entry.hour = parts.hour ?? 7
                         entry.minute = parts.minute ?? 0
@@ -163,10 +194,10 @@ struct AlarmEditor: View {
             .onAppear {
                 date = Calendar.current.date(from: DateComponents(hour: entry.hour, minute: entry.minute)) ?? Date()
             }
-            .alert("Unable to save", isPresented: Binding(
+            .alert(L10n.t("Unable to save"), isPresented: Binding(
                 get: { store.message != nil },
                 set: { if !$0 { store.message = nil } }
-            )) { Button("OK") { store.message = nil } } message: { Text(store.message ?? "") }
+            )) { Button(L10n.t("OK")) { store.message = nil } } message: { Text(store.message ?? "") }
         }
     }
 }
