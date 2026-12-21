@@ -5,14 +5,14 @@ on:
     branches: [main]
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode 26
         run: |
-          test -d /Applications/Xcode_26.6.app
-          sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          test -d /Applications/Xcode_26.2.app
+          sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer
           xcodebuild -version
       - name: Rust tests
         run: cargo test --manifest-path rust/Cargo.toml
@@ -35,5 +35,6 @@ jobs:
           name: MusicAlarm-unsigned
           path: build/MusicAlarm-unsigned.ipa
           if-no-files-found: error
+
 
 
