@@ -14,7 +14,7 @@ From Terminal, list available destinations with `xcodebuild -project MusicAlarm.
 
 To attempt an unsigned device IPA on a Mac, run `bash build-macos.sh`.
 The script checks for the app and embedded widget before packaging.
-It requires a successful Xcode build and has not been run on macOS here.
+It requires Xcode on macOS. The cloud build was run successfully with Xcode 26.6.
 Use DEVICE_TEST_CHECKLIST.md for acceptance testing.
 
 ## Optional GitHub Actions build
@@ -22,7 +22,7 @@ Use DEVICE_TEST_CHECKLIST.md for acceptance testing.
 If you place the contents of this folder at the root of your own GitHub
 repository, the manual `Build Music Alarm` workflow can run on a macOS 26
 runner. It runs Rust and simulator tests, builds an unsigned device IPA and
-uploads it as a workflow artifact. The workflow has not been executed here.
+uploads it as a workflow artifact. Run 50728633017 succeeded.
 It requires a GitHub account with macOS Actions access and may incur charges.
 The IPA still needs valid signing for installation. Device testing remains
 necessary.
@@ -39,8 +39,8 @@ Run Rust tests with `cargo test --manifest-path rust/Cargo.toml`. Prebuilt
 static libraries are supplied for iOS arm64 and arm64/x86_64 simulators.
 They were cross-compiled on Windows. The Xcode project is configured to link
 them. To rebuild after Rust changes, install Rust with rustup and run
-`bash build-rust.sh` on macOS. Swift-to-Rust linking remains unverified
-until an Xcode build succeeds.
+`bash build-rust.sh` on macOS. The cloud Xcode build linked the Swift app
+against the supplied Rust library.
 
 An optional syntax and project-reference check can run with
 `cargo run --manifest-path tools/syntax-check/Cargo.toml -- .` from this directory.
@@ -49,7 +49,10 @@ It cannot type-check Apple APIs or replace Xcode.
 
 ## Verification status
 
-Prepared on Windows without Xcode or the iOS SDK. The Swift source and project have not been compiled. Physical-device behavior, signing, MusicKit playback and custom sound compatibility remain unverified. No IPA is included. See INSTALL_ESIGN.md and FULL_SONG_PLAYBACK_RESEARCH.md.
+The macOS cloud build passed simulator tests and produced an unsigned device
+IPA with Xcode 26.6. Physical-device behavior, signing, MusicKit playback and
+custom sound compatibility remain unverified. See INSTALL_ESIGN.md and
+FULL_SONG_PLAYBACK_RESEARCH.md.
 
 The Rust unit tests passed on Windows using Rust 1.100.1. The PowerShell
 structure check passed for source references, plist XML and scheme target IDs.

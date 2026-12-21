@@ -28,4 +28,5 @@ Schedule a system alarm with an available short local sound. Offer an explicit a
 
 ## Verification status
 
-Research is based on published Apple documentation. This Windows environment has no Xcode or iOS device available. No compilation or device playback validation has been performed.
+Research is based on published Apple documentation. The macOS cloud build
+passed with Xcode 26.6. Device playback has not been validated.

@@ -13,4 +13,5 @@ for the app's explicit App ID in the Apple Developer account. Apple documents
 this as an App Service. Do not add a fabricated MusicKit entitlement.
 See https://developer.apple.com/help/account/services/musickit/.
 
-No signed or unsigned IPA has been produced in the Windows environment.
+The macOS cloud build produced an unsigned IPA. It requires valid signing
+for the app and embedded widget. Installation has not been tested on a device.
