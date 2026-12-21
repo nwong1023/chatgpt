@@ -14,15 +14,15 @@ From Terminal, list available destinations with `xcodebuild -project MusicAlarm.
 
 To attempt an unsigned device IPA on a Mac, run `bash build-macos.sh`.
 The script checks for the app and embedded widget before packaging.
-It requires Xcode on macOS. The cloud build was run successfully with Xcode 26.6.
+It requires Xcode on macOS. The cloud build uses Xcode 26.2.
 Use DEVICE_TEST_CHECKLIST.md for acceptance testing.
 
 ## Optional GitHub Actions build
 
 If you place the contents of this folder at the root of your own GitHub
-repository, the manual `Build Music Alarm` workflow can run on a macOS 26
+repository, the manual `Build Music Alarm` workflow can run on a macOS 15
 runner. It runs Rust and simulator tests, builds an unsigned device IPA and
-uploads it as a workflow artifact. Run 50728633017 succeeded.
+uploads it as a workflow artifact. See DELIVERY_AUDIT.md for the verified run.
 It requires a GitHub account with macOS Actions access and may incur charges.
 The IPA still needs valid signing for installation. Device testing remains
 necessary.
@@ -50,7 +50,7 @@ It cannot type-check Apple APIs or replace Xcode.
 ## Verification status
 
 The macOS cloud build passed simulator tests and produced an unsigned device
-IPA with Xcode 26.6. Physical-device behavior, signing, MusicKit playback and
+IPA with Xcode 26.2. Physical-device behavior, signing, MusicKit playback and
 custom sound compatibility remain unverified. See INSTALL_ESIGN.md and
 FULL_SONG_PLAYBACK_RESEARCH.md.
 
@@ -62,3 +62,8 @@ Swift compilation or Xcode project semantics.
 The optional syntax checker also parsed all Swift files and checked the
 OpenStep project reference graph on Windows. These checks do not establish
 that the code type-checks against Apple's SDK.
+
+## Version 1.1.0
+
+Settings supports English and Simplified Chinese. Import videos from Photos or Files to extract audio, then select the imported sound in an alarm. Each alarm can include purpose notes. See UPDATE_GUIDE.md for the HTTPS update feed and signing requirements.
+
